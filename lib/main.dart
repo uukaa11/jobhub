@@ -423,12 +423,12 @@ class _HomePageState extends State<HomePage> {
 
   Widget categorySection() {
     final categories = [
-      {'name': 'Бүгд', 'icon': Icons.apps},
-      {'name': 'Барилга', 'icon': Icons.computer},
-      {'name': 'Үйлдвэр', 'icon': Icons.business},
-      {'name': 'Уул уурхай', 'icon': Icons.engineering},
-      {'name': 'Үйлчилгээ', 'icon': Icons.restaurant},
-      {'name': 'Тээвэр', 'icon': Icons.local_shipping},
+   {'name': 'Бүгд', 'icon': Icons.apps},
+{'name': 'Барилга', 'icon': Icons.construction},
+{'name': 'Үйлдвэр', 'icon': Icons.precision_manufacturing},
+{'name': 'Уул уурхай', 'icon': Icons.engineering},
+{'name': 'Үйлчилгээ', 'icon': Icons.restaurant},
+{'name': 'Тээвэр', 'icon': Icons.local_shipping},
     ];
 
     return Column(
