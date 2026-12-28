@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "814683279176",
+    "project_id": "jobhub-mongolia",
+    "storage_bucket": "jobhub-mongolia.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:814683279176:android:9c49aa168a0fbe533bad7d",
+        "android_client_info": {
+          "package_name": "com.example.jobhub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChbXK9v5qsO1HfatnfIGcxcFWtMX2CHHs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
