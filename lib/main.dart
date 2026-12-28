@@ -141,7 +141,18 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     ).then((_) {
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  void goHome() {
+    setState(() {
+      currentIndex = 0;
+      selectedCategory = 'Бүгд';
+      searchText = '';
+      searchController.clear();
     });
   }
 
@@ -150,6 +161,8 @@ class _HomePageState extends State<HomePage> {
     searchController.dispose();
     super.dispose();
   }
+
+  // SEARCH
 
   Widget searchBox() {
     return Container(
@@ -183,7 +196,9 @@ class _HomePageState extends State<HomePage> {
               : IconButton(
                   onPressed: () {
                     searchController.clear();
-                    setState(() => searchText = '');
+                    setState(() {
+                      searchText = '';
+                    });
                   },
                   icon: const Icon(Icons.close),
                 ),
@@ -227,8 +242,9 @@ class _HomePageState extends State<HomePage> {
               'assets/images/jobhub_wallpaper.png',
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
-              errorBuilder: (_, error, stack) =>
-                  const SizedBox.expand(),
+              errorBuilder: (_, error, stack) {
+                return const SizedBox.expand();
+              },
             ),
           ),
           Container(
@@ -249,7 +265,7 @@ class _HomePageState extends State<HomePage> {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 18, 35),
+              padding: const EdgeInsets.fromLTRB(22, 12, 18, 25),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -314,7 +330,6 @@ class _HomePageState extends State<HomePage> {
                   const HeroBenefit(text: 'Баталгаатай хөлс'),
                   const HeroBenefit(text: 'Итгэлтэй зуучлал'),
                   const Spacer(),
-                  const SizedBox(height: 30),
                 ],
               ),
             ),
@@ -323,6 +338,8 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  // SECTION TITLE
 
   Widget sectionTitle() {
     return Row(
@@ -344,7 +361,9 @@ class _HomePageState extends State<HomePage> {
         ),
         TextButton(
           onPressed: () {
-            setState(() => currentIndex = 1);
+            setState(() {
+              currentIndex = 1;
+            });
           },
           child: const Text(
             'Бүгдийг харах  ›',
@@ -355,8 +374,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // HOME JOBS
+
   Widget homeJobs() {
     final items = filteredJobs;
+    final screenWidth = MediaQuery.of(context).size.width;
 
     if (items.isEmpty) {
       return const Padding(
@@ -367,16 +389,21 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
+    final columns = screenWidth < 600
+        ? 2
+        : screenWidth < 1000
+            ? 3
+            : 4;
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: items.length,
-      gridDelegate:
-          const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 0.68,
+        childAspectRatio: screenWidth < 600 ? 0.58 : 0.72,
       ),
       itemBuilder: (context, index) {
         final job = items[index];
@@ -392,15 +419,16 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // CATEGORIES
+
   Widget categorySection() {
     final categories = [
       {'name': 'Бүгд', 'icon': Icons.apps},
-      {'name': 'IT', 'icon': Icons.computer},
-      {'name': 'Бизнес', 'icon': Icons.business},
+      {'name': 'Барилга', 'icon': Icons.computer},
+      {'name': 'Үйлдвэр', 'icon': Icons.business},
       {'name': 'Уул уурхай', 'icon': Icons.engineering},
       {'name': 'Үйлчилгээ', 'icon': Icons.restaurant},
       {'name': 'Тээвэр', 'icon': Icons.local_shipping},
-      {'name': 'Боловсрол', 'icon': Icons.school},
     ];
 
     return Column(
@@ -437,6 +465,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // HOME CONTENT
+
   Widget homeContent() {
     return SingleChildScrollView(
       child: Column(
@@ -457,7 +487,9 @@ class _HomePageState extends State<HomePage> {
                     height: 61,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        setState(() => currentIndex = 1);
+                        setState(() {
+                          currentIndex = 1;
+                        });
                       },
                       icon: const Icon(Icons.work, size: 25),
                       label: const Text(
@@ -520,20 +552,32 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // JOB LIST
+
   Widget listContent() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            currentIndex == 2
-                ? 'Хадгалсан ажлууд'
-                : 'Ажил хайх',
-            style: const TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.w900,
-            ),
+          Row(
+            children: [
+              IconButton(
+                onPressed: goHome,
+                icon: const Icon(Icons.arrow_back),
+              ),
+              Expanded(
+                child: Text(
+                  currentIndex == 2
+                      ? 'Хадгалсан ажлууд'
+                      : 'Ажил хайх',
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           if (currentIndex != 2) ...[
@@ -572,6 +616,8 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  // MAIN BUILD
 
   @override
   Widget build(BuildContext context) {
@@ -631,7 +677,10 @@ class _HomePageState extends State<HomePage> {
 class HeroBenefit extends StatelessWidget {
   final String text;
 
-  const HeroBenefit({super.key, required this.text});
+  const HeroBenefit({
+    super.key,
+    required this.text,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -743,9 +792,12 @@ class JobCard extends StatelessWidget {
           padding: EdgeInsets.all(compact ? 10 : 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE5EAF5)),
+            border: Border.all(
+              color: const Color(0xFFE5EAF5),
+            ),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -860,7 +912,7 @@ class JobCard extends StatelessWidget {
                   ),
                 ),
               ],
-              const Spacer(),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 height: compact ? 35 : 39,
@@ -929,7 +981,9 @@ class _JobDetailPageState extends State<JobDetailPage> {
           IconButton(
             onPressed: () {
               widget.onFavorite();
-              setState(() => saved = !saved);
+              setState(() {
+                saved = !saved;
+              });
             },
             icon: Icon(
               saved ? Icons.favorite : Icons.favorite_border,
@@ -938,7 +992,7 @@ class _JobDetailPageState extends State<JobDetailPage> {
           ),
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -999,7 +1053,7 @@ class _JobDetailPageState extends State<JobDetailPage> {
             ),
             const SizedBox(height: 12),
             Text(job.description),
-            const Spacer(),
+            const SizedBox(height: 30),
             SizedBox(
               width: double.infinity,
               height: 55,
@@ -1179,19 +1233,18 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   Future<void> chooseDate() async {
+    final now = DateTime.now();
     final selected = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().add(
-        const Duration(days: 1),
-      ),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(
-        const Duration(days: 90),
-      ),
+      initialDate: now.add(const Duration(days: 1)),
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 90)),
     );
 
     if (selected != null && mounted) {
-      setState(() => meetingDate = selected);
+      setState(() {
+        meetingDate = selected;
+      });
     }
   }
 
@@ -1209,7 +1262,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
       return;
     }
 
-    setState(() => submitting = true);
+    setState(() {
+      submitting = true;
+    });
 
     try {
       await FirebaseFirestore.instance
@@ -1248,7 +1303,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
       );
     } finally {
       if (mounted) {
-        setState(() => submitting = false);
+        setState(() {
+          submitting = false;
+        });
       }
     }
   }
@@ -1274,10 +1331,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
             const SizedBox(height: 18),
             TextFormField(
               controller: name,
-              decoration: decoration(
-                'Овог, нэр',
-                Icons.person,
-              ),
+              decoration: decoration('Овог, нэр', Icons.person),
               validator: (value) =>
                   value == null || value.trim().isEmpty
                       ? 'Нэрээ оруулна уу'
@@ -1287,10 +1341,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
             TextFormField(
               controller: phone,
               keyboardType: TextInputType.phone,
-              decoration: decoration(
-                'Утасны дугаар',
-                Icons.phone,
-              ),
+              decoration: decoration('Утасны дугаар', Icons.phone),
               validator: (value) =>
                   value == null || value.trim().isEmpty
                       ? 'Утасны дугаар оруулна уу'
@@ -1319,10 +1370,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
             const SizedBox(height: 18),
             TextFormField(
               controller: profession,
-              decoration: decoration(
-                'Мэргэжил',
-                Icons.work,
-              ),
+              decoration: decoration('Мэргэжил', Icons.work),
               validator: (value) =>
                   value == null || value.trim().isEmpty
                       ? 'Мэргэжлээ оруулна уу'
@@ -1356,7 +1404,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
               }).toList(),
               onChanged: (value) {
                 if (value != null) {
-                  setState(() => jobType = value);
+                  setState(() {
+                    jobType = value;
+                  });
                 }
               },
             ),
@@ -1440,7 +1490,7 @@ class RegistrationSuccessPage extends StatelessWidget {
         title: const Text('Бүртгэлийн мэдээлэл'),
       ),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(25),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
