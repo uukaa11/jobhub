@@ -39,7 +39,7 @@ class JobHubApp extends StatelessWidget {
 // JOB MODEL
 
 class Job {
-  final int id;
+  final String id;
   final String company;
   final String position;
   final String salary;
@@ -56,30 +56,23 @@ class Job {
     required this.location,
     required this.description,
   });
-}
 
-const List<Job> jobs = [
-  Job(
-    id: 1,
-    company: 'JobHub',
-    position: 'Агуулахын ажил',
-    salary: '100,000 ₮ / өдөр',
-    category: 'Үйлчилгээ',
-    location: 'Баянзүрх дүүрэг',
-    description:
-        'Агуулахын бараа бүтээгдэхүүн ангилах, өрөх ажил. Өдрийн хөлс 100,000 төгрөг.',
-  ),
-  Job(
-    id: 2,
-    company: 'JobHub',
-    position: 'Ачигч',
-    salary: '120,000 ₮ / өдөр',
-    category: 'Тээвэр',
-    location: 'Сүхбаатар дүүрэг',
-    description:
-        'Бараа ачих, буулгах түр ажил. Өдрийн хөлс 120,000 төгрөг.',
-  ),
-];
+  factory Job.fromFirestore(
+    String id,
+    Map<String, dynamic> data,
+  ) {
+    return Job(
+      id: id,
+      company: data['company'] ?? '',
+      position: data['position'] ?? '',
+      salary: data['salaryText'] ??
+          '${data['salary'] ?? 0} ₮ / өдөр',
+      category: data['category'] ?? '',
+      location: data['location'] ?? '',
+      description: data['description'] ?? '',
+    );
+  }
+}
 
 // HOME PAGE
 
@@ -95,22 +88,56 @@ class _HomePageState extends State<HomePage> {
   String selectedCategory = 'Бүгд';
   String searchText = '';
 
-  final Set<int> favorites = {};
+  final Set<String> favorites = {};
+  List<Job> firebaseJobs = [];
+bool isLoadingJobs = true;
+
+Future<void> loadJobs() async {
+  try {
+    final snapshot = await FirebaseFirestore.instance
+    .collection('jobs')
+    .where('status', isEqualTo: 'approved')
+    .get();
+    debugPrint('APPROVED ЗАРЫН ТОО: ${snapshot.docs.length}');
+    for (var doc in snapshot.docs) {
+  debugPrint(
+    'ЗАР: ${doc.id} | STATUS: ${doc.data()['status']}',
+  );
+}
+
+    final loadedJobs = snapshot.docs.map((doc) {
+      return Job.fromFirestore(doc.id, doc.data());
+    }).toList();
+
+    if (!mounted) return;
+
+    setState(() {
+      firebaseJobs = loadedJobs;
+      isLoadingJobs = false;
+    });
+  } catch (e) {
+    debugPrint('Firebase алдаа: $e');
+    if (!mounted) return;
+    setState(() {
+      isLoadingJobs = false;
+    });
+  }
+}
   final TextEditingController searchController =
       TextEditingController();
 
-  void toggleFavorite(int id) {
-    setState(() {
-      if (favorites.contains(id)) {
-        favorites.remove(id);
-      } else {
-        favorites.add(id);
-      }
-    });
-  }
+  void toggleFavorite(String id) {
+  setState(() {
+    if (favorites.contains(id)) {
+      favorites.remove(id);
+    } else {
+      favorites.add(id);
+    }
+  });
+}
 
   List<Job> get filteredJobs {
-    return jobs.where((job) {
+    return firebaseJobs.where((job) {
       final categoryMatch =
           selectedCategory == 'Бүгд' ||
           job.category == selectedCategory;
@@ -161,6 +188,11 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+@override
+void initState() {
+  super.initState();
+  loadJobs();
+}
 
   @override
   void dispose() {
@@ -643,13 +675,22 @@ final isMobile = screenWidth < 600;
             ),
           ),
           const SizedBox(height: 12),
-          if (filteredJobs.isEmpty)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(35),
-                child: Text('Одоогоор ажлын зар олдсонгүй.'),
-              ),
-            ),
+         if (isLoadingJobs)
+  const Center(
+    child: Padding(
+      padding: EdgeInsets.all(30),
+      child: CircularProgressIndicator(),
+    ),
+  )
+else if (filteredJobs.isEmpty)
+  const Center(
+    child: Padding(
+      padding: EdgeInsets.all(35),
+      child: Text('Одоогоор ажлын зар олдсонгүй.'),
+    ),
+  )
+else
+  
           ...filteredJobs.map(
             (job) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -826,7 +867,7 @@ class JobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String jobImage = job.id == 1
+    final String jobImage = job.id == '1'
         ? 'assets/images/warehouse_workers.png'
         : 'assets/images/delivery_worker.png';
 
@@ -2244,34 +2285,17 @@ Future<void> chooseLocation() async {
                           ? 'Байршил сонгоно уу'
                           : null,
                 ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final result = await Navigator.push<LatLng>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => LocationPicker(
-                          initialLocation: selectedCoordinates,
-                        ),
-                      ),
-                    );
+               const SizedBox(height: 10),
 
-                    if (result != null && mounted) {
-                      setState(() {
-                        selectedCoordinates = result;
-                        location.text =
-                            'Байршил: ${result.latitude.toStringAsFixed(5)}, '
-                            '${result.longitude.toStringAsFixed(5)}';
-                      });
-                    }
-                  },
-                  icon: const Icon(Icons.map),
-                  label: const Text('Газрын зураг дээр сонгох'),
-                ),
-              ],
-            ),
+OutlinedButton.icon(
+  onPressed: chooseLocation,
+  icon: const Icon(Icons.map),
+  label: const Text('Газрын зураг дээр сонгох'),
+),
+  ],
+),
 
-            const SizedBox(height: 12),
+const SizedBox(height: 12),
 
             OutlinedButton.icon(
               onPressed: chooseWorkDate,
