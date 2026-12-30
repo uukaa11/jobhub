@@ -284,7 +284,7 @@ final isMobile = screenWidth < 600;
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                       Expanded(
                         child: Text(
                           'JobHub',
                           style: TextStyle(
@@ -322,7 +322,7 @@ final isMobile = screenWidth < 600;
                     ),
                   ),
                   SizedBox(height: isMobile ? 25 : 45),
-                  const Text(
+                   Text(
                     'Өнөөдөр ажиллаад,',
                     style: TextStyle(
                       color: Colors.white,
@@ -330,7 +330,7 @@ final isMobile = screenWidth < 600;
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const Text(
+                   Text(
                     'өнөөдөр мөнгөө ол!',
                     style: TextStyle(
                       color: Color(0xFFFFD21F),
@@ -513,7 +513,7 @@ final isMobile = screenWidth < 600;
                         });
                       },
                       icon: const Icon(Icons.work, size: 25),
-                      label: const Text(
+                      label: Text(
                         'Өдрийн ажил хайх',
                         style: TextStyle(
                           fontSize: isMobile ? 16 : 20,
@@ -544,7 +544,7 @@ final isMobile = screenWidth < 600;
                         Icons.business_center,
                         size: 25,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Ажил олгогч — Зар оруулах',
                         style: TextStyle(
                           fontSize: isMobile ? 14 : 17,
