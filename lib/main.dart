@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'firebase_options.dart';
-
+import 'package:latlong2/latlong.dart';
+import 'location_picker.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-
   runApp(const JobHubApp());
 }
 
@@ -141,9 +140,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     ).then((_) {
-      if (mounted) {
-        setState(() {});
-      }
+      if (mounted) setState(() {});
     });
   }
 
@@ -154,6 +151,15 @@ class _HomePageState extends State<HomePage> {
       searchText = '';
       searchController.clear();
     });
+  }
+
+  void openEmployerRegistration() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const EmployerRegistrationPage(),
+      ),
+    );
   }
 
   @override
@@ -423,12 +429,15 @@ class _HomePageState extends State<HomePage> {
 
   Widget categorySection() {
     final categories = [
-   {'name': 'Бүгд', 'icon': Icons.apps},
-{'name': 'Барилга', 'icon': Icons.construction},
-{'name': 'Үйлдвэр', 'icon': Icons.precision_manufacturing},
-{'name': 'Уул уурхай', 'icon': Icons.engineering},
-{'name': 'Үйлчилгээ', 'icon': Icons.restaurant},
-{'name': 'Тээвэр', 'icon': Icons.local_shipping},
+      {'name': 'Бүгд', 'icon': Icons.apps},
+      {'name': 'Барилга', 'icon': Icons.construction},
+      {
+        'name': 'Үйлдвэр',
+        'icon': Icons.precision_manufacturing
+      },
+      {'name': 'Уул уурхай', 'icon': Icons.engineering},
+      {'name': 'Үйлчилгээ', 'icon': Icons.restaurant},
+      {'name': 'Тээвэр', 'icon': Icons.local_shipping},
     ];
 
     return Column(
@@ -482,6 +491,9 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   searchBox(),
                   const SizedBox(height: 17),
+
+                  // JOB SEEKER BUTTON
+
                   SizedBox(
                     width: double.infinity,
                     height: 61,
@@ -509,6 +521,41 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
+
+                  const SizedBox(height: 12),
+
+                  // EMPLOYER BUTTON
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 61,
+                    child: OutlinedButton.icon(
+                      onPressed: openEmployerRegistration,
+                      icon: const Icon(
+                        Icons.business_center,
+                        size: 25,
+                      ),
+                      label: const Text(
+                        'Ажил олгогч — Зар оруулах',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: blue,
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(
+                          color: blue,
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                    ),
+                  ),
+
                   const SizedBox(height: 24),
                   sectionTitle(),
                   const SizedBox(height: 9),
@@ -1086,11 +1133,240 @@ class _JobDetailPageState extends State<JobDetailPage> {
 
 // PROFILE
 
-class ProfilePage extends StatelessWidget {
+
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
   @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final idController = TextEditingController();
+  final phoneController = TextEditingController();
+
+  bool loading = false;
+  bool loggedIn = false;
+  bool obscurePassword = true;
+
+  Map<String, dynamic>? userData;
+
+  @override
+  void dispose() {
+    idController.dispose();
+    phoneController.dispose();
+    super.dispose();
+  }
+
+  InputDecoration decoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: blue),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
+  Future<void> login() async {
+    if (loading) return;
+
+    final id = idController.text.trim().toUpperCase();
+    final phone = phoneController.text.trim();
+
+    if (id.isEmpty || phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ID болон утасны дугаараа оруулна уу.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      loading = true;
+    });
+
+    try {
+      final result = await FirebaseFirestore.instance
+          .collection('job_seekers')
+          .where('jobSeekerId', isEqualTo: id)
+          .limit(1)
+          .get();
+
+      if (!mounted) return;
+
+      if (result.docs.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Бүртгэлтэй ID олдсонгүй.'),
+          ),
+        );
+        return;
+      }
+
+      final data = result.docs.first.data();
+      final registeredPhone = (data['phone'] ?? '').toString().trim();
+
+      if (registeredPhone != phone) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Утасны дугаар буруу байна.'),
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        userData = data;
+        loggedIn = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Нэвтрэхэд алдаа гарлаа: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          loading = false;
+        });
+      }
+    }
+  }
+
+  void logout() {
+    setState(() {
+      loggedIn = false;
+      userData = null;
+      idController.clear();
+      phoneController.clear();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (loggedIn && userData != null) {
+      return buildProfile();
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(22),
+      children: [
+        const SizedBox(height: 35),
+        const CircleAvatar(
+          radius: 45,
+          backgroundColor: Color(0xFFEAF0FF),
+          child: Icon(
+            Icons.person,
+            size: 50,
+            color: blue,
+          ),
+        ),
+        const SizedBox(height: 20),
+        const Center(
+          child: Text(
+            'Ажил хайгчийн нэвтрэх хэсэг',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Center(
+          child: Text(
+            'Байгууллагаас олгосон ID болон утасны дугаараа ашиглан нэвтэрнэ үү.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 14,
+            ),
+          ),
+        ),
+        const SizedBox(height: 35),
+        TextField(
+          controller: idController,
+          textCapitalization: TextCapitalization.characters,
+          decoration: decoration(
+            'Ажил хайгчийн ID (JH0001)',
+            Icons.badge_outlined,
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: phoneController,
+          keyboardType: TextInputType.phone,
+          obscureText: obscurePassword,
+          decoration: decoration(
+            'Утасны дугаар / Нууц үг',
+            Icons.phone_android,
+          ).copyWith(
+            suffixIcon: IconButton(
+              icon: Icon(
+                obscurePassword
+                    ? Icons.visibility_off
+                    : Icons.visibility,
+              ),
+              onPressed: () {
+                setState(() {
+                  obscurePassword = !obscurePassword;
+                });
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 25),
+        SizedBox(
+          height: 54,
+          child: ElevatedButton(
+            onPressed: loading ? null : login,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: blue,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: loading
+                ? const CircularProgressIndicator(
+                    color: Colors.white,
+                  )
+                : const Text(
+                    'Нэвтрэх',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 25),
+        const Center(
+          child: Text(
+            'Та бүртгэлгүй бол байгууллагад хандана уу.',
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget buildProfile() {
+    final name = userData?['name'] ?? '';
+    final profession = userData?['profession'] ?? '';
+    final phone = userData?['phone'] ?? '';
+    final address = userData?['address'] ?? '';
+    final id = userData?['jobSeekerId'] ?? '';
+
     return ListView(
       padding: const EdgeInsets.all(22),
       children: [
@@ -1104,50 +1380,49 @@ class ProfilePage extends StatelessWidget {
             color: blue,
           ),
         ),
-        const SizedBox(height: 15),
-        const Center(
+        const SizedBox(height: 18),
+        Center(
           child: Text(
-            'Тавтай морил!',
-            style: TextStyle(
+            name.toString(),
+            style: const TextStyle(
               fontSize: 23,
               fontWeight: FontWeight.bold,
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        const Center(
+        const SizedBox(height: 6),
+        Center(
           child: Text(
-            'JobHub хэрэглэгч',
-            style: TextStyle(color: Colors.grey),
+            id.toString(),
+            style: const TextStyle(color: Colors.grey),
           ),
         ),
         const SizedBox(height: 30),
         ProfileOption(
           icon: Icons.person_outline,
-          title: 'Миний мэдээлэл',
+          title: 'Мэргэжил: $profession',
           onTap: () {},
         ),
         ProfileOption(
-          icon: Icons.description_outlined,
-          title: 'Ажил хайгчийн бүртгэл',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const RegistrationPage(),
-              ),
-            );
-          },
+          icon: Icons.phone,
+          title: 'Утас: $phone',
+          onTap: () {},
+        ),
+        ProfileOption(
+          icon: Icons.location_on_outlined,
+          title: 'Хаяг: $address',
+          onTap: () {},
         ),
         ProfileOption(
           icon: Icons.work_outline,
           title: 'Миний хүсэлтүүд',
           onTap: () {},
         ),
-        ProfileOption(
-          icon: Icons.settings_outlined,
-          title: 'Тохиргоо',
-          onTap: () {},
+        const SizedBox(height: 20),
+        OutlinedButton.icon(
+          onPressed: logout,
+          icon: const Icon(Icons.logout),
+          label: const Text('Гарах'),
         ),
       ],
     );
@@ -1184,292 +1459,6 @@ class ProfileOption extends StatelessWidget {
   }
 }
 
-// JOB SEEKER REGISTRATION
-
-class RegistrationPage extends StatefulWidget {
-  const RegistrationPage({super.key});
-
-  @override
-  State<RegistrationPage> createState() =>
-      _RegistrationPageState();
-}
-
-class _RegistrationPageState extends State<RegistrationPage> {
-  final formKey = GlobalKey<FormState>();
-
-  final name = TextEditingController();
-  final phone = TextEditingController();
-  final address = TextEditingController();
-  final profession = TextEditingController();
-  final experience = TextEditingController();
-  final salary = TextEditingController();
-
-  String jobType = 'Түр ажил';
-  DateTime? meetingDate;
-  bool submitting = false;
-
-  @override
-  void dispose() {
-    name.dispose();
-    phone.dispose();
-    address.dispose();
-    profession.dispose();
-    experience.dispose();
-    salary.dispose();
-    super.dispose();
-  }
-
-  InputDecoration decoration(String label, IconData icon) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon),
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
-        borderSide: BorderSide.none,
-      ),
-    );
-  }
-
-  Future<void> chooseDate() async {
-    final now = DateTime.now();
-    final selected = await showDatePicker(
-      context: context,
-      initialDate: now.add(const Duration(days: 1)),
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 90)),
-    );
-
-    if (selected != null && mounted) {
-      setState(() {
-        meetingDate = selected;
-      });
-    }
-  }
-
-  Future<void> submit() async {
-    if (submitting) return;
-
-    if (!formKey.currentState!.validate()) return;
-
-    if (meetingDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Уулзах өдрөө сонгоно уу.'),
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      submitting = true;
-    });
-
-    try {
-      await FirebaseFirestore.instance
-          .collection('job_seekers')
-          .add({
-        'name': name.text.trim(),
-        'phone': phone.text.trim(),
-        'address': address.text.trim(),
-        'profession': profession.text.trim(),
-        'experience': experience.text.trim(),
-        'jobType': jobType,
-        'expectedSalary': salary.text.trim(),
-        'meetingDate': Timestamp.fromDate(meetingDate!),
-        'status': 'pending',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      if (!mounted) return;
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => RegistrationSuccessPage(
-            name: name.text.trim(),
-            meetingDate: meetingDate!,
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Алдаа гарлаа: $e'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          submitting = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ажил хайгчийн бүртгэл'),
-      ),
-      body: Form(
-        key: formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Text(
-              'Хувийн мэдээлэл',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 18),
-            TextFormField(
-              controller: name,
-              decoration: decoration('Овог, нэр', Icons.person),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Нэрээ оруулна уу'
-                      : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: phone,
-              keyboardType: TextInputType.phone,
-              decoration: decoration('Утасны дугаар', Icons.phone),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Утасны дугаар оруулна уу'
-                      : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: address,
-              decoration: decoration(
-                'Оршин суугаа газар',
-                Icons.location_on,
-              ),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Хаягаа оруулна уу'
-                      : null,
-            ),
-            const SizedBox(height: 25),
-            const Text(
-              'Ажлын мэдээлэл',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 18),
-            TextFormField(
-              controller: profession,
-              decoration: decoration('Мэргэжил', Icons.work),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Мэргэжлээ оруулна уу'
-                      : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: experience,
-              decoration: decoration(
-                'Ажлын туршлага',
-                Icons.history,
-              ),
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              value: jobType,
-              decoration: decoration(
-                'Ажлын төрөл',
-                Icons.schedule,
-              ),
-              items: [
-                'Бүтэн цагийн',
-                'Хагас цагийн',
-                'Ээлжийн',
-                'Түр ажил',
-              ].map((item) {
-                return DropdownMenuItem<String>(
-                  value: item,
-                  child: Text(item),
-                );
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    jobType = value;
-                  });
-                }
-              },
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: salary,
-              keyboardType: TextInputType.number,
-              decoration: decoration(
-                'Хүсэж буй цалин (₮)',
-                Icons.payments,
-              ),
-            ),
-            const SizedBox(height: 25),
-            const Text(
-              'Биечлэн уулзах',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: chooseDate,
-              icon: const Icon(Icons.calendar_month),
-              label: Text(
-                meetingDate == null
-                    ? 'Уулзах өдрөө сонгох'
-                    : '${meetingDate!.year}-${meetingDate!.month}-${meetingDate!.day}',
-              ),
-            ),
-            const SizedBox(height: 25),
-            const Text(
-              'Бүртгүүлснээр таны мэдээллийг JobHub ажил зуучлах зорилгоор ашиглахыг зөвшөөрч байна.',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 54,
-              child: ElevatedButton(
-                onPressed: submitting ? null : submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: blue,
-                  foregroundColor: Colors.white,
-                ),
-                child: submitting
-                    ? const CircularProgressIndicator(
-                        color: Colors.white,
-                      )
-                    : const Text(
-                        'Бүртгүүлэх',
-                        style: TextStyle(fontSize: 17),
-                      ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // REGISTRATION SUCCESS
 
@@ -1529,6 +1518,917 @@ class RegistrationSuccessPage extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// ==================================================
+// EMPLOYER REGISTRATION
+// ==================================================
+
+
+class EmployerRegistrationPage extends StatefulWidget {
+  const EmployerRegistrationPage({super.key});
+
+  @override
+  State<EmployerRegistrationPage> createState() =>
+      _EmployerRegistrationPageState();
+}
+
+class _EmployerRegistrationPageState
+    extends State<EmployerRegistrationPage> {
+  final formKey = GlobalKey<FormState>();
+
+  final company = TextEditingController();
+  final contact = TextEditingController();
+  final phone = TextEditingController();
+  final additionalInfo = TextEditingController();
+
+  String employerType = 'Байгууллага';
+  String? selectedDistrict;
+  String? selectedKhoroo;
+  bool submitting = false;
+
+  final Map<String, int> districtKhorooCounts = {
+    'Баянгол дүүрэг': 34,
+    'Баянзүрх дүүрэг': 43,
+    'Багануур дүүрэг': 5,
+    'Багахангай дүүрэг': 2,
+    'Налайх дүүрэг': 8,
+    'Сонгинохайрхан дүүрэг': 43,
+    'Сүхбаатар дүүрэг': 20,
+    'Хан-Уул дүүрэг': 25,
+    'Чингэлтэй дүүрэг': 24,
+  };
+
+  @override
+  void dispose() {
+    company.dispose();
+    contact.dispose();
+    phone.dispose();
+    additionalInfo.dispose();
+    super.dispose();
+  }
+
+  InputDecoration fieldDecoration(
+    String label,
+    IconData icon,
+  ) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: blue),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: Color(0xFFE5EAF5),
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: blue),
+      ),
+    );
+  }
+
+  Future<void> registerEmployer() async {
+    if (submitting) return;
+    if (!formKey.currentState!.validate()) return;
+
+    if (selectedDistrict == null || selectedKhoroo == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Дүүрэг болон хороогоо сонгоно уу.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => submitting = true);
+
+    try {
+      final result = await FirebaseFirestore.instance
+          .collection('employers')
+          .add({
+        'employerType': employerType,
+        'company': company.text.trim(),
+        'contact': contact.text.trim(),
+        'phone': phone.text.trim(),
+        'district': selectedDistrict,
+        'khoroo': selectedKhoroo,
+        'address': '$selectedDistrict, $selectedKhoroo',
+        'additionalInfo': additionalInfo.text.trim(),
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EmployerPostJobPage(
+            employerId: result.id,
+            companyName: company.text.trim(),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Алдаа гарлаа: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => submitting = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final khoroos = selectedDistrict == null
+        ? <String>[]
+        : List.generate(
+            districtKhorooCounts[selectedDistrict]!,
+            (index) => '${index + 1}-р хороо',
+          );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Ажил олгогчийн бүртгэл'),
+      ),
+      body: Form(
+        key: formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const SizedBox(height: 10),
+            const CircleAvatar(
+              radius: 42,
+              backgroundColor: Color(0xFFEAF0FF),
+              child: Icon(
+                Icons.business_center,
+                size: 43,
+                color: blue,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Ажил олгогчоор бүртгүүлэх',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Мэдээллээ оруулаад ажилтнаа хайж эхлээрэй.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 28),
+
+            DropdownButtonFormField<String>(
+              initialValue: employerType,
+              decoration: fieldDecoration(
+                'Бүртгэлийн төрөл',
+                Icons.business,
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: 'Байгууллага',
+                  child: Text('Байгууллага'),
+                ),
+                DropdownMenuItem(
+                  value: 'Хувь хүн',
+                  child: Text('Хувь хүн'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => employerType = value);
+                }
+              },
+            ),
+
+            const SizedBox(height: 15),
+
+            TextFormField(
+              controller: company,
+              decoration: fieldDecoration(
+                employerType == 'Байгууллага'
+                    ? 'Байгууллагын нэр'
+                    : 'Овог, нэр',
+                Icons.business,
+              ),
+              validator: (value) =>
+                  value == null || value.trim().isEmpty
+                      ? 'Нэрээ оруулна уу'
+                      : null,
+            ),
+
+            const SizedBox(height: 15),
+
+            TextFormField(
+              controller: contact,
+              decoration: fieldDecoration(
+                'Холбоо барих хүний нэр',
+                Icons.person,
+              ),
+              validator: (value) =>
+                  value == null || value.trim().isEmpty
+                      ? 'Нэрээ оруулна уу'
+                      : null,
+            ),
+
+            const SizedBox(height: 15),
+
+            TextFormField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              decoration: fieldDecoration(
+                'Утасны дугаар',
+                Icons.phone,
+              ),
+              validator: (value) {
+                if (value == null || value.trim().length < 8) {
+                  return 'Утасны дугаараа зөв оруулна уу';
+                }
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 24),
+
+            const Text(
+              'Байршлын мэдээлэл',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            DropdownButtonFormField<String>(
+              initialValue: selectedDistrict,
+              isExpanded: true,
+              decoration: fieldDecoration(
+                'Дүүрэг сонгох',
+                Icons.location_city,
+              ),
+              hint: const Text('Дүүргээ сонгоно уу'),
+              items: districtKhorooCounts.keys.map((district) {
+                return DropdownMenuItem(
+                  value: district,
+                  child: Text(district),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() {
+                  selectedDistrict = value;
+                  selectedKhoroo = null;
+                });
+              },
+            ),
+
+            const SizedBox(height: 15),
+
+            DropdownButtonFormField<String>(
+              initialValue: selectedKhoroo,
+              isExpanded: true,
+              decoration: fieldDecoration(
+                'Хороо сонгох',
+                Icons.location_on,
+              ),
+              hint: Text(
+                selectedDistrict == null
+                    ? 'Эхлээд дүүргээ сонгоно уу'
+                    : 'Хороо сонгоно уу',
+              ),
+              items: khoroos.map((khoroo) {
+                return DropdownMenuItem(
+                  value: khoroo,
+                  child: Text(khoroo),
+                );
+              }).toList(),
+              onChanged: selectedDistrict == null
+                  ? null
+                  : (value) {
+                      setState(() => selectedKhoroo = value);
+                    },
+            ),
+
+            const SizedBox(height: 25),
+
+            const Text(
+              'Нэмэлт мэдээлэл',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            TextFormField(
+              controller: additionalInfo,
+              maxLines: 5,
+              decoration: fieldDecoration(
+                'Ямар ажил хийдэг, үйл ажиллагаа болон бусад дэлгэрэнгүй мэдээлэл...',
+                Icons.description,
+              ),
+            ),
+
+            const SizedBox(height: 28),
+
+            SizedBox(
+              height: 56,
+              child: ElevatedButton(
+                onPressed: submitting ? null : registerEmployer,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: blue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: submitting
+                    ? const CircularProgressIndicator(
+                        color: Colors.white,
+                      )
+                    : const Text(
+                        'Бүртгүүлээд үргэлжлүүлэх',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==================================================
+// EMPLOYER POST JOB
+// ==================================================
+
+
+class EmployerPostJobPage extends StatefulWidget {
+  final String employerId;
+  final String companyName;
+
+  const EmployerPostJobPage({
+    super.key,
+    required this.employerId,
+    required this.companyName,
+  });
+
+  @override
+  State<EmployerPostJobPage> createState() =>
+      _EmployerPostJobPageState();
+}
+
+class _EmployerPostJobPageState
+    extends State<EmployerPostJobPage> {
+  final formKey = GlobalKey<FormState>();
+
+  final position = TextEditingController();
+  final location = TextEditingController();
+  LatLng? selectedCoordinates;
+  final salary = TextEditingController();
+  final people = TextEditingController();
+  final duration = TextEditingController();
+  final description = TextEditingController();
+
+  final List<String> categories = [
+    'Барилга',
+    'Үйлдвэр',
+    'Уул уурхай',
+    'Үйлчилгээ',
+    'Тээвэр',
+    'Агуулах',
+    'Хөдөө аж ахуй',
+    'Бусад',
+  ];
+
+  String category = 'Барилга';
+  DateTime? workDate;
+  TimeOfDay? startTime;
+  bool submitting = false;
+
+  @override
+  void dispose() {
+    position.dispose();
+    location.dispose();
+    salary.dispose();
+    people.dispose();
+    duration.dispose();
+    description.dispose();
+    super.dispose();
+  }
+
+  InputDecoration fieldDecoration(
+    String label,
+    IconData icon,
+  ) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: blue),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: Color(0xFFE5EAF5),
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: blue),
+      ),
+    );
+  }
+
+  Future<void> chooseWorkDate() async {
+    final now = DateTime.now();
+
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+
+    if (selected != null && mounted) {
+      setState(() {
+        workDate = selected;
+      });
+    }
+  }
+
+  Future<void> chooseStartTime() async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+    );
+
+    if (selected != null && mounted) {
+      setState(() {
+        startTime = selected;
+      });
+    }
+  }
+Future<void> chooseLocation() async {
+  final result = await Navigator.push<SelectedJobLocation>(
+    context,
+    MaterialPageRoute(
+      builder: (context) => LocationPicker(
+        initialLocation: selectedCoordinates,
+      ),
+    ),
+  );
+
+  if (result != null && mounted) {
+    setState(() {
+      selectedCoordinates = result.coordinates;
+      location.text = '${result.district}, ${result.khoroo}';
+    });
+  }
+}
+  Future<void> publishJob() async {
+    if (submitting) return;
+    if (!formKey.currentState!.validate()) return;
+
+    if (workDate == null || startTime == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ажиллах өдөр, эхлэх цагаа сонгоно уу.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (selectedCoordinates == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Газрын зураг дээр байршлаа сонгоно уу.'),
+        ),
+      );
+      return;
+    }
+
+    final salaryValue = int.tryParse(salary.text.trim());
+    final peopleValue = int.tryParse(people.text.trim());
+
+    if (salaryValue == null || peopleValue == null) return;
+
+    setState(() {
+      submitting = true;
+    });
+
+    try {
+      final startTimeText =
+          '${startTime!.hour.toString().padLeft(2, '0')}:'
+          '${startTime!.minute.toString().padLeft(2, '0')}';
+
+      await FirebaseFirestore.instance
+          .collection('jobs')
+          .add({
+        'employerId': widget.employerId,
+        'company': widget.companyName,
+        'position': position.text.trim(),
+        'category': category,
+        'location': location.text.trim(),
+        'latitude': selectedCoordinates!.latitude,
+        'longitude': selectedCoordinates!.longitude,
+        'salary': salaryValue,
+        'salaryText': '${salaryValue.toString()} ₮ / өдөр',
+        'people': peopleValue,
+        'duration': duration.text.trim(),
+        'description': description.text.trim(),
+        'workDate': Timestamp.fromDate(workDate!),
+        'startTime': startTimeText,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return AlertDialog(
+            icon: const Icon(
+              Icons.check_circle,
+              color: Colors.green,
+              size: 55,
+            ),
+            title: const Text(
+              'Зар амжилттай илгээгдлээ!',
+            ),
+            content: const Text(
+              'Таны ажлын зар хянагдахаар илгээгдлээ. '
+              'Зөвшөөрөгдсөний дараа ажил хайгчдад харагдана.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  Navigator.popUntil(
+                    context,
+                    (route) => route.isFirst,
+                  );
+                },
+                child: const Text('Нүүр хуудас'),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Зар оруулахад алдаа гарлаа: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          submitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Ажлын зар оруулах'),
+      ),
+      body: Form(
+        key: formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(17),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF0FF),
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Colors.white,
+                    child: Icon(
+                      Icons.business,
+                      color: blue,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Ажил олгогч',
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          widget.companyName,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            const Text(
+              'Ажлын мэдээлэл',
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+
+            const SizedBox(height: 17),
+
+            TextFormField(
+              controller: position,
+              decoration: fieldDecoration(
+                'Ажлын нэр',
+                Icons.work,
+              ),
+              validator: (value) =>
+                  value == null || value.trim().isEmpty
+                      ? 'Ажлын нэр оруулна уу'
+                      : null,
+            ),
+
+            const SizedBox(height: 14),
+
+            DropdownButtonFormField<String>(
+              initialValue: category,
+              decoration: fieldDecoration(
+                'Ажлын ангилал',
+                Icons.category,
+              ),
+              items: categories.map((item) {
+                return DropdownMenuItem<String>(
+                  value: item,
+                  child: Text(item),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    category = value;
+                  });
+                }
+              },
+            ),
+
+            const SizedBox(height: 14),
+
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: location,
+                  readOnly: true,
+                  decoration: fieldDecoration(
+                    'Ажлын байршил',
+                    Icons.location_on,
+                  ).copyWith(
+                    hintText: 'Газрын зураг дээр байршил сонгоно уу',
+                  ),
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty
+                          ? 'Байршил сонгоно уу'
+                          : null,
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final result = await Navigator.push<LatLng>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => LocationPicker(
+                          initialLocation: selectedCoordinates,
+                        ),
+                      ),
+                    );
+
+                    if (result != null && mounted) {
+                      setState(() {
+                        selectedCoordinates = result;
+                        location.text =
+                            'Байршил: ${result.latitude.toStringAsFixed(5)}, '
+                            '${result.longitude.toStringAsFixed(5)}';
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.map),
+                  label: const Text('Газрын зураг дээр сонгох'),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            OutlinedButton.icon(
+              onPressed: chooseWorkDate,
+              icon: const Icon(Icons.calendar_month),
+              label: Text(
+                workDate == null
+                    ? 'Ажиллах өдөр сонгох'
+                    : '${workDate!.year}-${workDate!.month.toString().padLeft(2, '0')}-${workDate!.day.toString().padLeft(2, '0')}',
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            OutlinedButton.icon(
+              onPressed: chooseStartTime,
+              icon: const Icon(Icons.access_time),
+              label: Text(
+                startTime == null
+                    ? 'Эхлэх цаг сонгох'
+                    : startTime!.format(context),
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            TextFormField(
+              controller: duration,
+              decoration: fieldDecoration(
+                'Ажиллах хугацаа (жишээ: 8 цаг)',
+                Icons.schedule,
+              ),
+              validator: (value) =>
+                  value == null || value.trim().isEmpty
+                      ? 'Ажиллах хугацаа оруулна уу'
+                      : null,
+            ),
+
+            const SizedBox(height: 24),
+
+            const Text(
+              'Цалин болон хүний тоо',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            TextFormField(
+              controller: salary,
+              keyboardType: TextInputType.number,
+              decoration: fieldDecoration(
+                'Нэг хүний хөлс (₮)',
+                Icons.payments,
+              ),
+              validator: (value) {
+                final number = int.tryParse(
+                  value?.trim() ?? '',
+                );
+
+                if (number == null || number <= 0) {
+                  return 'Зөв хөлс оруулна уу';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 14),
+
+            TextFormField(
+              controller: people,
+              keyboardType: TextInputType.number,
+              decoration: fieldDecoration(
+                'Шаардлагатай хүний тоо',
+                Icons.people,
+              ),
+              validator: (value) {
+                final number = int.tryParse(
+                  value?.trim() ?? '',
+                );
+
+                if (number == null || number <= 0) {
+                  return 'Хүний тоог зөв оруулна уу';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(height: 24),
+
+            const Text(
+              'Нэмэлт мэдээлэл',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            TextFormField(
+              controller: description,
+              maxLines: 4,
+              decoration: fieldDecoration(
+                'Нэмэлт шаардлага, тайлбар',
+                Icons.description,
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            SizedBox(
+              height: 56,
+              child: ElevatedButton.icon(
+                onPressed: submitting ? null : publishJob,
+                icon: submitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.publish),
+                label: Text(
+                  submitting
+                      ? 'Илгээж байна...'
+                      : 'Зар нийтлэх',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: blue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            const Text(
+              'Таны зар эхлээд хяналтад орно. '
+              'Зөвшөөрөгдсөний дараа нийтэд харагдана.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey,
+              ),
+            ),
+          ],
         ),
       ),
     );
