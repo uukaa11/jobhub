@@ -233,7 +233,7 @@ class _HomePageState extends State<HomePage> {
     final screenWidth = MediaQuery.of(context).size.width;
 final isMobile = screenWidth < 600;
     return SizedBox(
-      height: isMobile ? 330 : 410,
+      height: isMobile ? 280 : 410,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -313,15 +313,8 @@ final isMobile = screenWidth < 600;
                       ),
                     ],
                   ),
-                  const Text(
-                    'Ажил олно. Хөлсөө авна.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  SizedBox(height: isMobile ? 25 : 45),
+                 
+                  SizedBox(height: isMobile ? 10 : 20),
                    Text(
                     'Өнөөдөр ажиллаад,',
                     style: TextStyle(
@@ -416,7 +409,7 @@ final isMobile = screenWidth < 600;
         crossAxisCount: columns,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: screenWidth < 600 ? 0.68 : 0.72,
+        childAspectRatio: screenWidth < 600 ? 0.55 : 0.72,
       ),
       itemBuilder: (context, index) {
         final job = items[index];
@@ -443,7 +436,7 @@ final isMobile = screenWidth < 600;
         'icon': Icons.precision_manufacturing
       },
       {'name': 'Уул уурхай', 'icon': Icons.engineering},
-      {'name': 'Үйлчилгээ', 'icon': Icons.restaurant},
+      {'name': 'Үйлчилгээ', 'icon': Icons.support_agent},
       {'name': 'Тээвэр', 'icon': Icons.local_shipping},
     ];
 
