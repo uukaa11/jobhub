@@ -230,8 +230,10 @@ class _HomePageState extends State<HomePage> {
   // HOME HERO
 
   Widget homeHero() {
+    final screenWidth = MediaQuery.of(context).size.width;
+final isMobile = screenWidth < 600;
     return SizedBox(
-      height: 410,
+      height: isMobile ? 330 : 410,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -271,7 +273,12 @@ class _HomePageState extends State<HomePage> {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 18, 25),
+              padding: EdgeInsets.fromLTRB(
+  isMobile ? 16 : 22,
+  12,
+  isMobile ? 14 : 18,
+  25,
+),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -282,7 +289,7 @@ class _HomePageState extends State<HomePage> {
                           'JobHub',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 39,
+                            fontSize: isMobile ? 30 : 39,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -1.5,
                           ),
@@ -314,12 +321,12 @@ class _HomePageState extends State<HomePage> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 45),
+                  SizedBox(height: isMobile ? 25 : 45),
                   const Text(
                     'Өнөөдөр ажиллаад,',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 27,
+                      fontSize: isMobile ? 21 : 27,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -327,7 +334,7 @@ class _HomePageState extends State<HomePage> {
                     'өнөөдөр мөнгөө ол!',
                     style: TextStyle(
                       color: Color(0xFFFFD21F),
-                      fontSize: 29,
+                      fontSize: isMobile ? 23 : 29,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -409,7 +416,7 @@ class _HomePageState extends State<HomePage> {
         crossAxisCount: columns,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: screenWidth < 600 ? 0.58 : 0.72,
+        childAspectRatio: screenWidth < 600 ? 0.68 : 0.72,
       ),
       itemBuilder: (context, index) {
         final job = items[index];
@@ -477,6 +484,8 @@ class _HomePageState extends State<HomePage> {
   // HOME CONTENT
 
   Widget homeContent() {
+    final screenWidth = MediaQuery.of(context).size.width;
+final isMobile = screenWidth < 600;
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -496,7 +505,7 @@ class _HomePageState extends State<HomePage> {
 
                   SizedBox(
                     width: double.infinity,
-                    height: 61,
+                    height: isMobile ? 52 : 61,
                     child: ElevatedButton.icon(
                       onPressed: () {
                         setState(() {
@@ -507,7 +516,7 @@ class _HomePageState extends State<HomePage> {
                       label: const Text(
                         'Өдрийн ажил хайх',
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: isMobile ? 16 : 20,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -528,7 +537,7 @@ class _HomePageState extends State<HomePage> {
 
                   SizedBox(
                     width: double.infinity,
-                    height: 61,
+                    height: isMobile ? 52 : 61,
                     child: OutlinedButton.icon(
                       onPressed: openEmployerRegistration,
                       icon: const Icon(
@@ -538,7 +547,7 @@ class _HomePageState extends State<HomePage> {
                       label: const Text(
                         'Ажил олгогч — Зар оруулах',
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: isMobile ? 14 : 17,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
